@@ -8,7 +8,11 @@
     "resolveJsonModule": true,
     "sourceMap": true,
     "strict": true,
-    "target": "es2021",
+    // es2020, not es2021: at es2020 tsc rewrites the logical assignment
+    // operators (`??=` and the like), which older parsers such as
+    // browserify 17's cannot read. es2021 already downlevels private
+    // class members, so this costs nothing at run time.
+    "target": "es2020",
     "declaration": true,
     "declarationDir": "../dist",
     "types": ["node"]
