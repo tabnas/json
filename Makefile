@@ -1,10 +1,12 @@
 # Build, test and publish the TypeScript (ts/), Go (go/) and Rust (rs/)
 # implementations. ts/ is canonical; go/ and rs/ track it.
 #
-# TypeScript and Go build against the published @tabnas siblings (npm, the
-# Go proxy); admin/scripts/link.sh can point them at local checkouts
-# instead (node_modules symlinks + a go.work one level up). rs/ takes the
-# engine by path from a sibling checkout (rs/Cargo.toml).
+# Every runtime builds against published releases: the @tabnas packages
+# from npm, the Go modules from the proxy and the engine crate from
+# crates.io, at the versions the manifests and lockfiles name. For local
+# work, admin/scripts/link.sh can point TypeScript and Go at local
+# checkouts (node_modules symlinks + a go.work one level up); that wiring
+# is never committed.
 
 .PHONY: all build test clean build-ts build-go build-rs test-ts test-go test-rs \
         clean-ts clean-go clean-rs publish-ts publish-go version-rs tags-go reset \
@@ -91,9 +93,9 @@ clean-rs:
 #
 # Unlike publish-go it neither commits nor tags, and it publishes nothing:
 # release.yml's crates job publishes tabnas-json to crates.io from the
-# release tag, after crates-release.yml rewrites the manifest's path
-# dependency as a crates.io requirement. Here only the constants need to
-# stay in step.
+# release tag, with the manifest as committed, which names its
+# dependencies on crates.io already. Here only the constants need to stay
+# in step.
 version-rs:
 	@test -n "$(V)" || (echo "Usage: make version-rs V=x.y.z" && exit 1)
 	sed -i.bak 's/^version = ".*"/version = "$(V)"/' rs/Cargo.toml

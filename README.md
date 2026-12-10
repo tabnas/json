@@ -139,12 +139,12 @@ let value = parser.parse("[1,2,3]")?;
 
 ## Building locally
 
-The TypeScript and Go sides take the `tabnas` engine from the npm registry
-and the Go module proxy. The Rust crate takes it by path (`rs/Cargo.toml`),
-so it needs a sibling checkout of the engine:
+Every runtime takes the `tabnas` engine as published, at the version its
+manifest and lockfile name: from the npm registry for TypeScript, the
+module proxy for Go, crates.io for Rust. A clone of this repository is all
+a build needs:
 
 ```bash
-git clone https://github.com/tabnas/parser     # sibling of this repo
 git clone https://github.com/tabnas/json
 ```
 

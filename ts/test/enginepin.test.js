@@ -18,10 +18,11 @@
  * Nothing could report any of that. The devDependency ranges are all `*`, so
  * there is no version in package.json for Renovate to bump and `npm i` keeps
  * whatever the lockfile already resolved. CI did not see it either: the
- * shared polyglot-ci workflow clones sibling repos and builds them from
- * SOURCE (`deps: "parser support debug"`), so the committed pins are unused
- * there. The skew hits every local `make test` — which is where the parity
- * claim actually gets checked.
+ * shared polyglot-ci workflow then cloned sibling repos and built them from
+ * SOURCE (`deps: "parser support debug"`), so the committed pins went unused
+ * there. Since admin ADR-34 it clones nothing and installs what the
+ * lockfile pins, so CI and every local `make test` load the same versions,
+ * and this check holds both.
  *
  * WHAT IS LOADED, NOT ONLY WHAT IS DECLARED. A pin is a claim; node_modules
  * is the fact. `npm update --package-lock-only` by design does not install,
@@ -30,11 +31,13 @@
  *
  *   - Registry install (a real directory): its version must equal the
  *     lockfile's.
- *   - Sibling source (a symlink, OR a copy of one): link_siblings in
- *     polyglot-ci REPLACES the published copy with a link to ../<dep>/ts, so
- *     the lockfile is not what the TS side loads and its version legitimately
- *     runs ahead of the last publish. Not compared — but the lock-vs-go.mod
- *     check still applies, because that is what every local run uses.
+ *   - Sibling source (a symlink, OR a copy of one): a sibling linked for
+ *     local work (admin's `make link`) REPLACES the published copy with a
+ *     link to ../<dep>/ts, so the lockfile is not what the TS side loads and
+ *     its version legitimately runs ahead of the last publish. Not compared —
+ *     but the lock-vs-go.mod check still applies, because that is what CI and
+ *     every unlinked run use. Such a link is never committed, and a run
+ *     against one says nothing of what a consumer installs.
  *     On windows the substitution is a copy even when the log says "linked"
  *     (MSYS `ln -s` copies and exits 0), so lstat alone does not answer
  *     "is this the sibling?" — see isSiblingSource.
@@ -51,9 +54,11 @@ const path = require('node:path')
 
 const REPO = path.join(__dirname, '..', '..')
 
-// Only the dependencies BOTH runtimes name. go/debugtest is deliberately
-// excluded: it is an isolated module wired up with local `replace`
-// directives, so its versions are placeholders by design.
+// Only the dependencies BOTH runtimes name, as go/go.mod requires them.
+// go/debugtest is not read: it is the isolated module of the debug
+// integration test, and it takes the json module through a `replace` onto
+// ../, so the Go toolchain already refuses it a lower parser than go/go.mod
+// names.
 const SHARED = [
   { npm: '@tabnas/parser', mod: 'github.com/tabnas/parser/go' },
   { npm: '@tabnas/support', mod: 'github.com/tabnas/support/go' },
@@ -134,12 +139,13 @@ function enginePinProblems({ lock, goMod, pkg, installed }) {
 // --- reading the real repository ------------------------------------
 
 // A symlink is not the only way a sibling gets into node_modules, and on
-// windows it is not even the usual one. link_siblings runs `ln -s` and, when
-// that exits 0 leaving a readable package.json, logs "linked" — but under
-// MSYS `ln -s` COPIES the tree rather than linking it and still exits 0. So
-// the windows log reads "linked @tabnas/support -> support/ts" while what
-// landed on disk is an ordinary directory. (The explicit `cp -R` fallback
-// beside it reaches the same place; neither leaves a symlink.)
+// windows it is not even the usual one. link_siblings, the linking step CI
+// ran until admin ADR-34, ran `ln -s` and, when that exited 0 leaving a
+// readable package.json, logged "linked" — but under MSYS `ln -s` COPIES the
+// tree rather than linking it and still exits 0. So the windows log read
+// "linked @tabnas/support -> support/ts" while what
+// landed on disk was an ordinary directory. (The explicit `cp -R` fallback
+// beside it reached the same place; neither left a symlink.)
 //
 // That directory carries the SIBLING's version, which lstat cannot tell from
 // a registry install — so on windows the exemption never applied and every
@@ -162,7 +168,7 @@ function isSiblingSource({ linked, version, siblingVersion }) {
 }
 
 // The sibling sits beside this repo at ../<dep>/ts — the layout
-// link_siblings uses ($ROOT/$dep/ts), and the one CONTRIBUTING.md asks for.
+// link_siblings used ($ROOT/$dep/ts), and the one admin's `make link` uses.
 function siblingVersionOf(name) {
   const dep = name.replace(/^@[^/]+\//, '')
   try {
@@ -317,7 +323,7 @@ describe('engine pin', () => {
   })
 
   // A guard that fires when it SHOULDN'T is just as broken, and this is the
-  // case CI runs on every push.
+  // case a run against siblings linked for local work produces.
   it('a sibling-source symlink ahead of the lockfile is not a problem', () => {
     assert.deepEqual(
       enginePinProblems(base({
