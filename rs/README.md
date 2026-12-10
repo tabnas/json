@@ -79,8 +79,8 @@ dependents, so `tabnas-json` alone does not put `tabnas` in your extern
 prelude, and the examples above that name `tabnas::Tabnas` would not
 resolve. Only `JsonError` is re-exported.
 
-In this repository, `Cargo.toml` takes the engine by path from a sibling
-checkout of `https://github.com/tabnas/parser` instead.
+This repository's own `Cargo.toml` names the engine the same way, as
+`tabnas-parser` on crates.io.
 
 ## Differences from the canonical TypeScript
 
@@ -110,8 +110,8 @@ Four, all deliberate:
 
 ## Build and test
 
-The engine is a path dependency on the sibling checkout, so there is
-nothing to fetch:
+The engine comes from crates.io, at the version `Cargo.lock` records,
+and cargo fetches it on the first build:
 
 ```bash
 cargo test --all-targets

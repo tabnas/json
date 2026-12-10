@@ -280,12 +280,9 @@ a worse trade than the lint.
 
 ## How the crate is built and checked
 
-The engine is a path dependency on a sibling checkout, so there is
-nothing to fetch and `rs/Cargo.lock` records the engine at the sibling's
-version rather than a crates.io release. `ci/rust/run.sh` is the gate: it pins the minimum
-supported Rust version from `Cargo.toml`, checks that the lockfile does
-not change during the run (exempting the engine's own version, which
-moves with the sibling), and runs formatting, the build, the tests, the
-doctests and clippy at `-D warnings`. The same script runs in
-`tabnas/debug` and `tabnas/directive`, byte for byte, so a fix to one is
-a fix to all three.
+The engine comes from crates.io, and `rs/Cargo.lock` records which
+release the build and the tests use, with its checksum.
+`ci/rust/run.sh` is the gate: it pins the minimum supported Rust version
+from `Cargo.toml`, runs every cargo command `--locked`, so a run that
+would change the lockfile fails, and runs formatting, the build, the
+tests, the doctests, clippy at `-D warnings` and a rustdoc build.

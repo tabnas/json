@@ -25,19 +25,16 @@ cd go && go build ./... && go test ./...
 cd rs && cargo build --all-targets && cargo test --all-targets
 ```
 
-The TypeScript and Go sides install published packages, `@tabnas/*` from
-the npm registry and `github.com/tabnas/*/go` from the module proxy, so they
-need no other checkout. Sibling checkouts are optional there: to work
-against unreleased siblings, clone them into the same parent directory and
-run admin's `scripts/link.sh`, which links them over
-`ts/node_modules/@tabnas/*` and writes a `go.work` one level up. Never commit
-that wiring. CI builds the siblings named in `.github/workflows/ci.yml`'s
-`deps` from source. `rs/` is the exception: it needs a checkout of
-`tabnas/parser` even for a plain build, because `rs/Cargo.toml` takes the
-engine crate as a path dependency on `../../parser/rs`. The engine is on
-crates.io as `tabnas-parser`, but the committed manifest stays path-only, and
-the release workflow swaps in a crates.io version only when it publishes
-`tabnas-json`.
+Every side installs published packages, `@tabnas/*` from the npm registry,
+`github.com/tabnas/*/go` from the module proxy and the engine crate
+`tabnas-parser` from crates.io, at the versions the manifests and lockfiles
+name, so none needs another checkout. CI does exactly that and clones no
+other repository. To work against unreleased siblings, clone them into the
+same parent directory and run admin's `scripts/link.sh`, which links them
+over `ts/node_modules/@tabnas/*` and writes a `go.work` one level up. Never
+commit that wiring: a change in another repository arrives here by its
+release, and a run against a link says nothing of what a consumer
+installs.
 
 ## Commit messages
 
